@@ -9,11 +9,11 @@ const CONFIG = {
   dataUrl: 'data/books.json',
   // Giscus — enable after configuring GitHub Discussions on the repo.
   giscus: {
-    enabled: true,            // flip to true once repoId/categoryId are set
+    enabled: false,            // flip to true once repoId/categoryId are set
     repo: 'AsakawaUniversityofScience/AsakawaLib',
-    repoId: 'R_kgDOSzQd4w',                // e.g. 'R_kgDO...'
-    category: 'Books',
-    categoryId: 'DIC_kwDOSzQd484DNOiW',            // e.g. 'DIC_kwDO...'
+    repoId: '',                // e.g. 'R_kgDO...'
+    category: 'General',
+    categoryId: '',            // e.g. 'DIC_kwDO...'
     mapping: 'specific',       // each book = one discussion thread
     strict: '0',
     reactionsEnabled: '1',
@@ -51,14 +51,10 @@ const GH_BRANCH = 'main';
 // jsDelivr 对单文件有 20MB 上限，超过会报错，故 >20MB 回退到 GitHub 文件页。
 const JSDELIVR_MAX = 20 * 1024 * 1024;
 
-// 当前页面所在 owner/repo 会自动解析；本地(localhost)预览时用默认仓库。
+// GitHub 仓库固定写死在下面；从 URL 里猜 owner/repo 会出错（项目站路径是 /<repo>/
+// 而非 /<owner>/<repo>，会把 repo 名误当成 owner）。本地(localhost/file:)也用它。
 function ghParts() {
-  const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ||
-                location.hostname.endsWith('.local') || location.protocol === 'file:';
-  const segs = local ? [] : (location.pathname.split('/').filter(Boolean));
-  const owner = segs.length >= 1 ? segs[0] : GH_OWNER;
-  const repo  = segs.length >= 2 ? segs[1] : GH_REPO;
-  return { owner, repo, branch: GH_BRANCH };
+  return { owner: GH_OWNER, repo: GH_REPO, branch: GH_BRANCH };
 }
 
 function encPath(p) { return p.split('/').map((seg) => encodeURIComponent(seg)).join('/'); }
