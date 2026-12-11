@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AsakawaLib — The AUS Digital Library. 搜索、按分类浏览并阅读 Asakawa 科技大学数字图书馆的教材书库。">
+<meta name="theme-color" content="#f5f5f7" id="theme-color">
+<title>AsakawaLib · AUS 数字图书馆</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230078d4'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial'%3EA%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- macOS-style noise + top traffic lights handled in CSS -->
+
+<header id="appbar">
+  <div class="appbar-inner">
+    <div class="traffic">
+      <span class="dot close"></span>
+      <span class="dot min"></span>
+      <span class="dot max"></span>
+    </div>
+    <div class="brand" id="brand" title="返回首页">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2 2 10h3v10h5v-6h4v6h5V10h3L12 2z"/></svg>
+      <span>AsakawaLib</span>
+    </div>
+    <nav class="appbar-nav">
+      <button class="nav-item" data-view="browse">书库</button>
+      <button class="nav-item" data-view="about">关于</button>
+    </nav>
+    <div class="appbar-right">
+      <div id="user-chip" class="user-chip hidden"></div>
+      <button id="theme-toggle" class="ghost-btn" aria-label="切换主题" title="切换深色 / 浅色">🌙</button>
+      <button id="login-btn" class="ghost-btn">登录</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- BROWSE VIEW -->
+  <section id="view-browse" class="view active">
+    <div class="hero">
+      <div class="hero-glow"></div>
+      <h1 class="hero-title">深度阅读，从一本好书开始<span class="cursor">▍</span></h1>
+      <p class="hero-sub">Asakawa 科技大学数字图书馆 · 数学人文典藏</p>
+
+      <div class="searchbox">
+        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M21 21l-4.3-4.3M11 19a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"/></svg>
+        <input id="search-input" type="text" placeholder="搜索书名、作者或章节（如：Rudin、Cohomology、代数几何）…" autocomplete="off">
+        <button id="search-clear" class="search-clear hidden" aria-label="清除">&times;</button>
+      </div>
+    </div>
+
+    <div class="filterbar">
+      <div class="chips" id="category-chips"></div>
+      <div class="sortbox">
+        <label for="sort-select">排序</label>
+        <select id="sort-select" aria-label="排序方式">
+          <option value="default">默认</option>
+          <option value="title-asc">书名 A–Z</option>
+          <option value="title-desc">书名 Z–A</option>
+          <option value="author">作者排序</option>
+          <option value="size-desc">大小 ↓</option>
+          <option value="size-asc">大小 ↑</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="result-meta" id="result-meta"></div>
+
+    <div class="grid" id="book-grid"></div>
+
+    <div class="empty" id="empty-state" hidden>
+      <div class="empty-icon">📚</div>
+      <p>没有找到符合条件的书籍</p>
+      <button class="ghost-btn" id="empty-reset">清空筛选</button>
+    </div>
+  </section>
+
+  <!-- DETAIL VIEW (single page with routing) -->
+  <section id="view-detail" class="view">
+    <button class="back-link" id="detail-back">← 返回书库</button>
+    <div class="detail-wrap">
+      <div class="detail-left">
+        <div class="detail-cover" id="detail-cover"></div>
+      </div>
+      <div class="detail-right">
+        <div class="detail-tags" id="detail-tags"></div>
+        <h1 class="detail-title" id="detail-title"></h1>
+        <div class="detail-author" id="detail-author"></div>
+        <div class="detail-meta" id="detail-meta"></div>
+        <div class="detail-actions">
+          <a class="read-btn" id="detail-read" target="_blank" rel="noopener">在线阅读 PDF</a>
+          <a class="ghost-btn" id="detail-download" target="_blank" rel="noopener">下载</a>
+        </div>
+        <div class="detail-desc" id="detail-desc"></div>
+      </div>
+    </div>
+
+    <!-- Comments (Giscus) -->
+    <div class="comments" id="comments"></div>
+  </section>
+
+  <!-- ABOUT VIEW -->
+  <section id="view-about" class="view">
+    <div class="about-card">
+      <h1>关于 AsakawaLib</h1>
+      <p>The AUS Library 是 Asakawa 科技大学的数字图书馆项目。</p>
+      <p>旧版存在诸多排版问题且长期未维护 🥺，这里正在构建一个全新的版本。</p>
+      <h3>功能</h3>
+      <ul>
+        <li>🔍 全局搜索：书名、作者、分类、章节关键词</li>
+        <li>🗂️ 按分类浏览：分析、代数、代数几何、几何、数论、表示论等</li>
+        <li>📖 封面自动渲染：使用 pdf.js 读取每本 PDF 的第一页作为封面</li>
+        <li>💬 GitHub 登录评论：在每本书下留言、交流阅读心得</li>
+      </ul>
+      <p class="about-foot">本站为静态页面，由 GitHub Pages 托管。</p>
+    </div>
+  </section>
+
+</main>
+
+<footer id="footer">
+  <div class="footer-inner">
+    <span>© 2026 AsakawaLib · Asakawa University of Science</span>
+    <span id="book-count-footer"></span>
+  </div>
+</footer>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<!-- pdf.js runtime -->
+<script src="js/pdf.min.mjs" type="module"></script>
+<script src="js/app.js" type="module"></script>
+</body>
+</html>
