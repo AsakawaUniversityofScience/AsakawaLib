@@ -1,0 +1,50 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Allow one concurrent deployment
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 只挑选 docs/ 里的网站文件，避免把仓库里 2GB+ 的 PDF 一起打包
+      #（GitHub Pages 上传 artifact 有 1GB 上限，直接传整个仓库会被拒绝）
+      - name: Staging only site files
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          cp -r docs/index.html docs/data "$RUNNER_TEMP/site/"
+          mkdir -p "$RUNNER_TEMP/site/css" "$RUNNER_TEMP/site/js"
+          cp docs/css/style.css "$RUNNER_TEMP/site/css/"
+          cp docs/js/app.js docs/js/pdf.min.mjs docs/js/pdf.worker.min.mjs "$RUNNER_TEMP/site/js/"
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          # 只上传上面挑选好的网站文件（不含 PDF）
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
