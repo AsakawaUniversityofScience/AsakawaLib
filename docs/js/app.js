@@ -9,11 +9,11 @@ const CONFIG = {
   dataUrl: 'data/books.json',
   // Giscus — enable after configuring GitHub Discussions on the repo.
   giscus: {
-    enabled: true,            // flip to true once repoId/categoryId are set
+    enabled: false,            // flip to true once repoId/categoryId are set
     repo: 'AsakawaUniversityofScience/AsakawaLib',
-    repoId: 'R_kgDOSzQd4w',                // e.g. 'R_kgDO...'
-    category: 'Books',
-    categoryId: 'DIC_kwDOSzQd484DNOiW',            // e.g. 'DIC_kwDO...'
+    repoId: '',                // e.g. 'R_kgDO...'
+    category: 'General',
+    categoryId: '',            // e.g. 'DIC_kwDO...'
     mapping: 'specific',       // each book = one discussion thread
     strict: '0',
     reactionsEnabled: '1',
@@ -29,6 +29,64 @@ const segments = location.pathname.split('/').filter(Boolean);
 if (segments.length && /index\.html?$/i.test(segments[segments.length - 1])) segments.pop();
 const BASE = segments.length ? '/' + segments.join('/') + '/' : '/';
 function apiUrl(p) { return BASE + p; }
+
+/* ---------- GitHub 仓库里的 PDF 直链 ----------
+ * 网站本身不部署 PDF（整个仓库有 2.9GB，超出 GitHub Pages 的 1GB 上限）。
+ * 但每本书的 PDF 仍保存在 GitHub 仓库里，可以拿它做在线阅读与下载：
+ *
+ *   - ghReadUrl(path, size)  -> 在线阅读：
+ *       ≤20MB  用 jsDelivr CDN（cdn.jsdelivr.net/gh/...，浏览器原生 PDF 查看器、可翻页/下载；
+ *              它会给跨域响应头，pdf.js 也就用它渲染封面）。
+ *       >20MB  用 GitHub 文件页（github.com/.../blob/main/...，GitHub 内置预览器）。
+ *   - ghDownloadUrl(path, size) -> 下载：
+ *       ≤20MB  用 jsDelivr；>20MB 用 GitHub 文件页（页内可下载）。
+ *
+ * 说明：GitHub 的 raw 域名（raw.githubusercontent.com / media.githubusercontent.com）
+ * 在本机网络无法直连，且 media 端对仓库文件并不总是有效，所以这里优先用 jsDelivr
+ * 这个 GitHub 官方镜像 CDN。文件名里的中文/空格都会做 URI 编码。
+ */
+const GH_OWNER = 'AsakawaUniversityofScience';
+const GH_REPO  = 'AsakawaLib';
+const GH_BRANCH = 'main';
+// jsDelivr 对单文件有 20MB 上限，超过会报错，故 >20MB 回退到 GitHub 文件页。
+const JSDELIVR_MAX = 20 * 1024 * 1024;
+
+// 当前页面所在 owner/repo 会自动解析；本地(localhost)预览时用默认仓库。
+function ghParts() {
+  const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ||
+                location.hostname.endsWith('.local') || location.protocol === 'file:';
+  const segs = local ? [] : (location.pathname.split('/').filter(Boolean));
+  const owner = segs.length >= 1 ? segs[0] : GH_OWNER;
+  const repo  = segs.length >= 2 ? segs[1] : GH_REPO;
+  return { owner, repo, branch: GH_BRANCH };
+}
+
+function encPath(p) { return p.split('/').map((seg) => encodeURIComponent(seg)).join('/'); }
+
+function ghReadUrl(path, size) {
+  const { owner, repo, branch } = ghParts();
+  const isRemoteAsset = path && !/^(https?:)?\/\//.test(path) && !/^(data|blob|javascript):/.test(path);
+  if (isRemoteAsset && (size || 0) <= JSDELIVR_MAX) {
+    return `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${branch}/${encPath(path)}`;
+  }
+  if (isRemoteAsset) {
+    return `https://github.com/${owner}/${repo}/blob/${branch}/${encPath(path)}`;
+  }
+  return path; // 已经是绝对地址或本地相对地址
+}
+
+function ghDownloadUrl(path, size) { return ghReadUrl(path, size); }
+
+function ghCoverUrl(path, size) {
+  // 封面 pdf 用能跨域的 jsDelivr 直链；>20MB 或非 PDF 则返回 null（回退占位封面）。
+  const { owner, repo, branch } = ghParts();
+  const isPdf = path && path.toLowerCase().endsWith('.pdf');
+  const isRemote = path && !/^(https?:)?\/\//.test(path) && !/^(data|blob|javascript):/.test(path);
+  if (isRemote && isPdf && (size || 0) <= JSDELIVR_MAX) {
+    return `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${branch}/${encPath(path)}`;
+  }
+  return null;
+}
 
 /* ---------- State ---------- */
 let DATA = null;
@@ -253,7 +311,9 @@ function attachCover(cover, b) {
     return;
   }
 
-  const pdfUrl = apiUrl(encodePath(b.path));
+  // 封面 pdf 优先用能跨域的 jsDelivr 直链渲染；超限或非 PDF 则回退占位封面。
+  let pdfUrl = ghCoverUrl(b.path, b.size);
+  if (!pdfUrl) pdfUrl = apiUrl(encodePath(b.path)); // 本地/兜底：相对路径（会失败则回退占位）
   const p = pdfjsLib.getDocument({ url: pdfUrl }).promise
     .then((doc) => doc.getPage(1))
     .then((page) => {
@@ -347,9 +407,20 @@ function openDetail(b) {
   meta.appendChild(metaRow('格式', 'PDF'));
   meta.appendChild(metaRow('路径', b.subdir));
 
-  const pdfUrl = apiUrl(encodePath(b.path));
-  $('detail-read').setAttribute('href', pdfUrl);
-  $('detail-download').setAttribute('href', pdfUrl);
+  // 「在线阅读」与「下载」指向 GitHub 仓库里该 PDF 的页面/镜像直链。
+  // ≤20MB 用 jsDelivr（浏览器原生 PDF 查看器、可下载）；>20MB 用 GitHub 文件页（内置预览+下载）。
+  let readUrl = null, dlUrl = null;
+  if (b.path && b.path.toLowerCase().endsWith('.pdf')) {
+    readUrl = ghReadUrl(b.path, b.size);
+    dlUrl   = ghDownloadUrl(b.path, b.size);
+  } else {
+    readUrl = apiUrl(encodePath(b.path));
+    dlUrl   = apiUrl(encodePath(b.path));
+  }
+  $('detail-read').setAttribute('href', readUrl);
+  $('detail-read').setAttribute('data-gh', '1');
+  $('detail-download').setAttribute('href', dlUrl);
+  $('detail-download').setAttribute('data-gh', '1');
 
   const desc = $('detail-desc');
   desc.innerHTML = '';
