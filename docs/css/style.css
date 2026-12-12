@@ -97,11 +97,6 @@ button{font-family:inherit;cursor:pointer;background:none;border:none;color:inhe
   max-width:1180px;margin:0 auto;padding:10px 22px;
   display:flex;align-items:center;gap:20px;
 }
-.traffic{display:flex;gap:8px}
-.traffic .dot{width:12px;height:12px;border-radius:50%;position:relative}
-.traffic .close{background:var(--red)}
-.traffic .min{background:var(--yellow)}
-.traffic .max{background:var(--green)}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;cursor:pointer;user-select:none}
 .brand svg{color:var(--acc)}
 .appbar-nav{display:flex;gap:4px;margin-left:8px}
@@ -111,10 +106,56 @@ button{font-family:inherit;cursor:pointer;background:none;border:none;color:inhe
 }
 .nav-item:hover{color:var(--ink);background:var(--nav-hover-bg)}
 .nav-item.active{color:var(--ink);background:var(--nav-hover-bg)}
-.appbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
-.user-chip{display:flex;align-items:center;gap:8px}
-.user-chip img.avatar{width:28px;height:28px;border-radius:50%;background:#e5e5ea}
-.user-chip .uname{font-size:13px;color:var(--ink-2);font-weight:500}
+.appbar-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.account-area{display:flex;align-items:center;gap:10px;position:relative}
+
+.user-chip{position:relative;display:flex;align-items:center}
+.user-chip .account-menu-btn{
+  display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:980px;
+  border:1px solid var(--line);background:var(--ghost-bg);cursor:pointer;transition:border-color .15s;
+}
+.user-chip .account-menu-btn:hover{border-color:var(--acc)}
+.user-chip .avatar{width:26px;height:26px;border-radius:50%;background:#e5e5ea;object-fit:cover}
+.user-chip .uname{font-size:13px;color:var(--ink);font-weight:500;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-chip .caret{color:var(--ink-2)}
+
+.account-menu{
+  position:absolute;right:0;top:calc(100% + 10px);min-width:230px;z-index:60;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 12px 34px rgba(0,0,0,.16);padding:8px;overflow:hidden;
+}
+.account-menu .menu-head{padding:8px 12px 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.account-menu .menu-head .mh-name{font-size:14px;font-weight:600;color:var(--ink)}
+.account-menu .menu-head .mh-sub{font-size:12px;color:var(--ink-2);margin-top:2px;word-break:break-all}
+.account-menu .menu-item{
+  width:100%;text-align:left;padding:9px 12px;border-radius:8px;font-size:14px;color:var(--ink);
+  background:none;border:none;cursor:pointer;font-family:inherit;
+}
+.account-menu .menu-item:hover{background:var(--nav-hover-bg)}
+.account-menu .menu-item.danger{color:var(--red)}
+.account-menu .menu-item.danger:hover{background:rgba(255,59,48,.12)}
+
+/* ---------- 最近浏览历史 ---------- */
+.history-pane{
+  position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.35);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.history-wrap{
+  width:min(560px,94vw);max-height:76vh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.25);
+  padding:16px;
+}
+.history-title{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:16px;font-weight:600;color:var(--ink);margin-bottom:12px;
+}
+.history-body{display:flex;flex-direction:column;gap:6px}
+.history-row{
+  padding:11px 13px;border-radius:10px;background:var(--ghost-bg);cursor:pointer;
+  border:1px solid var(--line);transition:border-color .15s;
+}
+.history-row:hover{border-color:var(--acc)}
+.history-row-title{font-size:14px;color:var(--ink);line-height:1.4;display:block}
 
 /* ---------- Buttons ---------- */
 .ghost-btn{
