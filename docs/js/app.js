@@ -9,11 +9,11 @@ const CONFIG = {
   dataUrl: 'data/books.json',
   // Giscus — enable after configuring GitHub Discussions on the repo.
   giscus: {
-    enabled: false,            // flip to true once repoId/categoryId are set
+    enabled: true,            // flip to true once repoId/categoryId are set
     repo: 'AsakawaUniversityofScience/AsakawaLib',
-    repoId: '',                // e.g. 'R_kgDO...'
-    category: 'General',
-    categoryId: '',            // e.g. 'DIC_kwDO...'
+    repoId: 'R_kgDOSzQd4w',                // e.g. 'R_kgDO...'
+    category: 'Books',
+    categoryId: 'DIC_kwDOSzQd484DNOiW',            // e.g. 'DIC_kwDO...'
     mapping: 'specific',       // each book = one discussion thread
     strict: '0',
     reactionsEnabled: '1',
@@ -23,7 +23,6 @@ const CONFIG = {
     lang: 'zh-CN',
   },
 };
-
 /* Resolve the site's base path (GitHub Pages project sites live under /<repo>/). */
 const segments = location.pathname.split('/').filter(Boolean);
 if (segments.length && /index\.html?$/i.test(segments[segments.length - 1])) segments.pop();
