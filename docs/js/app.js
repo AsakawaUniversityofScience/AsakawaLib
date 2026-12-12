@@ -9,11 +9,11 @@ const CONFIG = {
   dataUrl: 'data/books.json',
   // Giscus — enable after configuring GitHub Discussions on the repo.
   giscus: {
-    enabled: true,            // flip to true once repoId/categoryId are set
+    enabled: false,            // flip to true once repoId/categoryId are set
     repo: 'AsakawaUniversityofScience/AsakawaLib',
-    repoId: 'R_kgDOSzQd4w',                // e.g. 'R_kgDO...'
-    category: 'Books',
-    categoryId: 'DIC_kwDOSzQd484DNOiW',            // e.g. 'DIC_kwDO...'
+    repoId: '',                // e.g. 'R_kgDO...'
+    category: 'General',
+    categoryId: '',            // e.g. 'DIC_kwDO...'
     mapping: 'specific',       // each book = one discussion thread
     strict: '0',
     reactionsEnabled: '1',
@@ -605,10 +605,7 @@ function onLoginClick() {
   // 「折中」方案：无需后端、无需 OAuth，靠 GitHub 公开 API 取真实的头像与名字。
   // 用户输入自己的 GitHub 用户名 -> 从 https://api.github.com/users/<login>
   // 拿 avatar_url 和 name，存到本机 localStorage。浏览历史仍存本地。
-  if (CONFIG.giscus.enabled) {
-    toast('评论请用评论区内的 GitHub 登录');
-    return;
-  }
+  // 注：评论区用 Giscus 自带的 GitHub 登录，与右上角「登录」互相独立。
   const login = window.prompt('请输入你的 GitHub 用户名（将展示真实头像与名字）：', '');
   if (!login || !login.trim()) { toast('已取消登录'); return; }
   const q = login.trim().replace(/^@/, '');
