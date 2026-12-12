@@ -9,11 +9,11 @@ const CONFIG = {
   dataUrl: 'data/books.json',
   // Giscus — enable after configuring GitHub Discussions on the repo.
   giscus: {
-    enabled: true,            // flip to true once repoId/categoryId are set
+    enabled: false,            // flip to true once repoId/categoryId are set
     repo: 'AsakawaUniversityofScience/AsakawaLib',
-    repoId: 'R_kgDOSzQd4w',                // e.g. 'R_kgDO...'
-    category: 'Books',
-    categoryId: 'DIC_kwDOSzQd484DNOiW',            // e.g. 'DIC_kwDO...'
+    repoId: '',                // e.g. 'R_kgDO...'
+    category: 'General',
+    categoryId: '',            // e.g. 'DIC_kwDO...'
     mapping: 'specific',       // each book = one discussion thread
     strict: '0',
     reactionsEnabled: '1',
@@ -23,6 +23,7 @@ const CONFIG = {
     lang: 'zh-CN',
   },
 };
+
 /* Resolve the site's base path (GitHub Pages project sites live under /<repo>/). */
 const segments = location.pathname.split('/').filter(Boolean);
 if (segments.length && /index\.html?$/i.test(segments[segments.length - 1])) segments.pop();
@@ -601,32 +602,21 @@ function buildHistoryPane(hist) {
 }
 
 function onLoginClick() {
-  // 「折中」方案：无需后端、无需 OAuth，靠 GitHub 公开 API 取真实的头像与名字。
-  // 用户输入自己的 GitHub 用户名 -> 从 https://api.github.com/users/<login>
-  // 拿 avatar_url 和 name，存到本机 localStorage。浏览历史仍存本地。
-  // 注：评论区用 Giscus 自带的 GitHub 登录，与右上角「登录」互相独立。
-  const login = window.prompt('请输入你的 GitHub 用户名（将展示真实头像与名字）：', '');
+  // 方案 1：不调 GitHub API（匿名 API 有 60 次/小时限流，易撞 403）。
+  // 直接用 avatars.githubusercontent.com 拼真实头像，永不限流。
+  // 头像下方显示 @用户名；真实名字需调 API 才能拿，这里不再查询。
+  const login = window.prompt('请输入你的 GitHub 用户名（将展示你的真实头像）：', '');
   if (!login || !login.trim()) { toast('已取消登录'); return; }
   const q = login.trim().replace(/^@/, '');
-  fetch('https://api.github.com/users/' + encodeURIComponent(q))
-    .then((r) => {
-      if (!r.ok) throw new Error(r.status === 404 ? '找不到该 GitHub 用户' : '查询失败');
-      return r.json();
-    })
-    .then((u) => {
-      if (!u || !u.login) throw new Error('查询结果无效');
-      const user = {
-        login: u.login,
-        name: (u.name || u.login),
-        avatar: u.avatar_url,
-        htmlUrl: u.html_url,
-        fetchedAt: Date.now(),
-      };
-      localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-      renderAuthChip();
-      toast('已登录：@' + user.login);
-    })
-    .catch((e) => toast('登录失败：' + e.message));
+  const user = {
+    login: q,
+    name: q,                       // 显示名直接用用户名
+    avatar: 'https://avatars.githubusercontent.com/' + encodeURIComponent(q) + '?size=80',
+    fetchedAt: Date.now(),
+  };
+  localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+  renderAuthChip();
+  toast('已登录：@' + user.login);
 }
 
 function renderAuthChip() {
