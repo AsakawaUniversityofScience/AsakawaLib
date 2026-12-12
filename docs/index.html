@@ -17,11 +17,6 @@
 
 <header id="appbar">
   <div class="appbar-inner">
-    <div class="traffic">
-      <span class="dot close"></span>
-      <span class="dot min"></span>
-      <span class="dot max"></span>
-    </div>
     <div class="brand" id="brand" title="返回首页">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2 2 10h3v10h5v-6h4v6h5V10h3L12 2z"/></svg>
       <span>AsakawaLib</span>
@@ -31,9 +26,22 @@
       <button class="nav-item" data-view="about">关于</button>
     </nav>
     <div class="appbar-right">
-      <div id="user-chip" class="user-chip hidden"></div>
+      <div id="account-area" class="account-area">
+        <div id="user-chip" class="user-chip hidden">
+          <div class="account-menu-btn" id="account-menu-btn" tabindex="0" role="button" aria-haspopup="true" aria-expanded="false">
+            <img class="avatar" id="user-avatar" alt="" />
+            <span class="uname" id="user-name"></span>
+            <svg class="caret" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path fill="currentColor" d="M6 8.5 1.5 4h9z"/></svg>
+          </div>
+          <div class="account-menu hidden" id="account-menu">
+            <div class="menu-head" id="menu-head"></div>
+            <button class="menu-item" id="menu-history">最近浏览历史</button>
+            <button class="menu-item danger" id="menu-logout">退出登录</button>
+          </div>
+        </div>
+        <button id="login-btn" class="ghost-btn">登录</button>
+      </div>
       <button id="theme-toggle" class="ghost-btn" aria-label="切换主题" title="切换深色 / 浅色">🌙</button>
-      <button id="login-btn" class="ghost-btn">登录</button>
     </div>
   </div>
 </header>
