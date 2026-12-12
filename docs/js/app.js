@@ -9,11 +9,11 @@ const CONFIG = {
   dataUrl: 'data/books.json',
   // Giscus — enable after configuring GitHub Discussions on the repo.
   giscus: {
-    enabled: true,            // flip to true once repoId/categoryId are set
+    enabled: false,            // flip to true once repoId/categoryId are set
     repo: 'AsakawaUniversityofScience/AsakawaLib',
-    repoId: 'R_kgDOSzQd4w',                // e.g. 'R_kgDO...'
-    category: 'Books',
-    categoryId: 'DIC_kwDOSzQd484DNOiW',            // e.g. 'DIC_kwDO...'
+    repoId: '',                // e.g. 'R_kgDO...'
+    category: 'General',
+    categoryId: '',            // e.g. 'DIC_kwDO...'
     mapping: 'specific',       // each book = one discussion thread
     strict: '0',
     reactionsEnabled: '1',
@@ -139,6 +139,30 @@ function bindEvents() {
   });
   $('detail-back').addEventListener('click', () => switchView('browse'));
   $('login-btn').addEventListener('click', onLoginClick);
+  // account menu
+  const menuBtn = $('account-menu-btn');
+  menuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const menu = $('account-menu');
+    if (menu.classList.contains('hidden')) openMenu(); else closeMenu();
+  });
+  $('menu-history').addEventListener('click', openHistory);
+  $('menu-logout').addEventListener('click', () => {
+    logout(); renderAuthChip(); toast('已退出登录');
+  });
+  document.addEventListener('click', (e) => {
+    const menu = $('account-menu');
+    if (!menu.classList.contains('hidden') && !menu.contains(e.target) && !menuBtn.contains(e.target)) {
+      closeMenu();
+    }
+  });
+  // 记录最近浏览：点击「在线阅读」时写入历史
+  $('detail-read').addEventListener('click', (e) => {
+    if (currentBook) pushHistory(currentBook, $('detail-read').getAttribute('href'));
+  });
+  $('detail-download').addEventListener('click', (e) => {
+    if (currentBook) pushHistory(currentBook, $('detail-download').getAttribute('href'));
+  });
   $('theme-toggle').addEventListener('click', cycleTheme);
   $('sort-select').addEventListener('change', (e) => {
     sortMode = e.target.value;
@@ -489,19 +513,141 @@ function setupComments(b) {
 }
 
 /* ---------- Auth chip ---------- */
-function onLoginClick() {
-  const cfg = CONFIG.giscus;
-  if (cfg.enabled) {
-    toast('登录通过评论区顶部的 GitHub 登录按钮完成');
-  } else {
-    toast('评论功能尚未启用：配置 Giscus 后即可用 GitHub 登录评论');
+const HISTORY_KEY = 'asakawalib_recent';
+const HISTORY_MAX = 50;
+
+function recentHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
+  catch (e) { return []; }
+}
+function pushHistory(b, url) {
+  let hist = recentHistory().filter((h) => h.path !== b.path);
+  hist.unshift({ path: b.path, title: b.title || b.titleRaw, url, when: Date.now() });
+  hist = hist.slice(0, HISTORY_MAX);
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(hist)); } catch (e) {}
+}
+
+// 登录态存 localStorage。纯静态站无法做 GitHub OAuth，这里用 GitHub 公开 API
+// 按用户名拉取「真实头像 + 名字」（以展示你的 GitHub 身份与浏览历史，物得到真账号头像）。
+const SESSION_KEY = 'asakawalib_user';
+
+function currentUser() {
+  try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); }
+  catch (e) { return null; }
+}
+
+function logout() {
+  localStorage.removeItem(SESSION_KEY);
+}
+
+function openMenu() {
+  const menu = $('account-menu');
+  const head = $('menu-head');
+  const u = currentUser();
+  head.innerHTML = '';
+  if (u) {
+    const nm = document.createElement('div'); nm.className = 'mh-name'; nm.textContent = u.name || u.login;
+    const sb = document.createElement('div'); sb.className = 'mh-sub';  sb.textContent = '@' + u.login;
+    head.appendChild(nm); head.appendChild(sb);
   }
+  menu.classList.remove('hidden');
+  $('account-menu-btn').setAttribute('aria-expanded', 'true');
+}
+function closeMenu() {
+  $('account-menu').classList.add('hidden');
+  $('account-menu-btn').setAttribute('aria-expanded', 'false');
+}
+
+function openHistory() {
+  const hist = recentHistory();
+  if (!hist.length) { toast('还没有浏览历史'); return; }
+  closeMenu();
+  // 简单地在弹层中展示最近记录
+  buildHistoryPane(hist);
+}
+
+function buildHistoryPane(hist) {
+  const old = document.getElementById('history-pane');
+  if (old) old.remove();
+  const pane = document.createElement('div');
+  pane.id = 'history-pane';
+  pane.className = 'history-pane';
+  const wrap = document.createElement('div');
+  wrap.className = 'history-wrap';
+  const title = document.createElement('div');
+  title.className = 'history-title';
+  title.textContent = '最近浏览历史';
+  wrap.appendChild(title);
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'ghost-btn history-close';
+  closeBtn.textContent = '关闭';
+  closeBtn.addEventListener('click', () => pane.remove());
+  title.appendChild(closeBtn);
+  // append body
+  const body = document.createElement('div');
+  body.className = 'history-body';
+  hist.forEach((h) => {
+    const row = document.createElement('div');
+    row.className = 'history-row';
+    const t = document.createElement('span');
+    t.className = 'history-row-title';
+    t.textContent = h.title;
+    row.appendChild(t);
+    row.addEventListener('click', () => { window.open(h.url, '_blank'); });
+    body.appendChild(row);
+  });
+  wrap.appendChild(body);
+  pane.appendChild(wrap);
+  document.body.appendChild(pane);
+}
+
+function onLoginClick() {
+  // 「折中」方案：无需后端、无需 OAuth，靠 GitHub 公开 API 取真实的头像与名字。
+  // 用户输入自己的 GitHub 用户名 -> 从 https://api.github.com/users/<login>
+  // 拿 avatar_url 和 name，存到本机 localStorage。浏览历史仍存本地。
+  if (CONFIG.giscus.enabled) {
+    toast('评论请用评论区内的 GitHub 登录');
+    return;
+  }
+  const login = window.prompt('请输入你的 GitHub 用户名（将展示真实头像与名字）：', '');
+  if (!login || !login.trim()) { toast('已取消登录'); return; }
+  const q = login.trim().replace(/^@/, '');
+  fetch('https://api.github.com/users/' + encodeURIComponent(q))
+    .then((r) => {
+      if (!r.ok) throw new Error(r.status === 404 ? '找不到该 GitHub 用户' : '查询失败');
+      return r.json();
+    })
+    .then((u) => {
+      if (!u || !u.login) throw new Error('查询结果无效');
+      const user = {
+        login: u.login,
+        name: (u.name || u.login),
+        avatar: u.avatar_url,
+        htmlUrl: u.html_url,
+        fetchedAt: Date.now(),
+      };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+      renderAuthChip();
+      toast('已登录：@' + user.login);
+    })
+    .catch((e) => toast('登录失败：' + e.message));
 }
 
 function renderAuthChip() {
-  // With Giscus, the GitHub identity lives inside the comment iframe;
-  // we keep the local chip hidden unless you wire up extra identity tracking.
-  $('user-chip').classList.add('hidden');
+  const u = currentUser();
+  const chip = $('user-chip');
+  const loginBtn = $('login-btn');
+  if (u) {
+    chip.classList.remove('hidden');
+    loginBtn.classList.add('hidden');
+    $('user-name').textContent = u.name || u.login;
+    $('user-name').title = '@' + u.login;
+    $('user-avatar').src = u.avatar || 'https://github.com/identicons/' + encodeURIComponent(u.login) + '.png';
+  } else {
+    chip.classList.add('hidden');
+    loginBtn.classList.remove('hidden');
+  }
+  closeMenu();
 }
 
 /* ---------- Helpers ---------- */
